@@ -305,15 +305,13 @@ The application is configured for deployment on **Render**.
 
 # 👨‍💻 Author
 
-**Haarish Kumar S**
+**SWATHI K S**
 
 **GitHub**
 
-https://github.com/haarishk1510-pixel
+https://github.com/swathiks153
 
-**LinkedIn**
 
-https://www.linkedin.com/in/haarish-kumar-s-507857289/
 
 ---
 
