@@ -1,0 +1,9 @@
+{
+  "name": "automata-security-system",
+  "version": "1.0.0",
+  "description": "Automata-based intrusion detection system",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js"
+  }
+}
