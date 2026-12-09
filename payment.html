@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Payment | SRM Portal</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body{font-family:Segoe UI,Arial;margin:0;padding:20px;background:#f4f7fb}
+    .card{background:#fff;padding:16px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.06);max-width:700px;margin:20px auto}
+    label{display:block;margin-top:10px}
+    input{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px}
+    .btn{background:#0066cc;color:#fff;padding:10px 14px;border:none;border-radius:6px;margin-top:12px;cursor:pointer}
+    .small{font-size:13px;color:#666}
+    .danger{color:#cc0000}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Make a Payment</h2>
+    <div class="small">You must be logged in as a student. DFA-powered 2FA and rate-limiting will be applied.</div>
+    <div id="status" class="small"></div>
+    <form id="paymentForm">
+      <label>Username (auto from login)</label>
+      <input id="username" name="username" type="text" readonly>
+
+      <label>Amount</label>
+      <input id="amount" name="amount" type="number" value="1000">
+
+      <label>Card Number</label>
+      <input id="card" name="card" type="text" value="4111111111111111">
+
+      <div id="twoFactorArea" style="margin-top:12px;display:none">
+        <label>2FA Code</label>
+        <input id="twoFactorCode" name="twoFactorCode" type="text">
+      </div>
+
+      <div style="display:flex;gap:8px">
+        <button type="button" id="send2fa" class="btn">Request 2FA</button>
+        <button type="button" id="verify2fa" class="btn" style="background:#00a86b">Verify 2FA</button>
+      </div>
+
+      <button type="submit" class="btn">Pay</button>
+    </form>
+    <div id="result" style="margin-top:12px"></div>
+  </div>
+
+  <script>
+    const stored = (function(){try{return JSON.parse(localStorage.getItem('student'))}catch(e){return null}})();
+    const username = stored ? stored.username : new URLSearchParams(location.search).get('username') || '';
+    document.getElementById('username').value = username;
+
+    async function send2fa() {
+      if (!username) return alert('No username');
+      const res = await fetch('/api/auth/send-2fa',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username }) });
+      const data = await res.json();
+      document.getElementById('status').textContent = data.message || '2FA sent';
+      document.getElementById('twoFactorArea').style.display = 'block';
+    }
+
+    async function verify2fa() {
+      if (!username) return alert('No username');
+      const code = document.getElementById('twoFactorCode').value;
+      const res = await fetch('/api/auth/verify-2fa',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username, code }) });
+      const data = await res.json();
+      document.getElementById('status').textContent = data.message || (data.success ? 'Verified' : 'Invalid');
+      return data.success;
+    }
+
+    document.getElementById('send2fa').addEventListener('click', send2fa);
+    document.getElementById('verify2fa').addEventListener('click', verify2fa);
+
+    document.getElementById('paymentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const amount = Number(document.getElementById('amount').value || 0);
+      const card = document.getElementById('card').value;
+      const twoFactorCode = document.getElementById('twoFactorCode').value;
+
+      const payload = { username, amount, type: 'Tuition Fee', cardNumber: card, expiry: '12/28', cvv: '123' };
+      if (twoFactorCode) payload.twoFactorCode = twoFactorCode;
+
+      const res = await fetch('/api/payment/process',{ method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const data = await res.json();
+      document.getElementById('result').innerHTML = '<div class="small">' + (data.message || JSON.stringify(data)) + '</div>';
+      if (res.status === 428) {
+        // server says 2FA required
+        document.getElementById('twoFactorArea').style.display = 'block';
+      }
+      if (res.status === 429) {
+        document.getElementById('result').innerHTML += '<div class="danger">Rate limit exceeded</div>';
+      }
+    });
+  </script>
+</body>
+</html>

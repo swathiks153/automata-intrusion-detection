@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Portal | Security Monitor</title>
+    <style>
+        body { 
+            font-family: Arial; 
+            background: #1a1a1a; color: white;
+            margin: 0; padding: 20px;
+        }
+        .admin-header { 
+            background: #003366; padding: 30px; 
+            text-align: center; margin-bottom: 20px;
+            border-radius: 10px;
+        }
+        .stats-grid { 
+            display: grid; grid-template-columns: repeat(2, 1fr); 
+            gap: 15px; margin: 20px 0; 
+        }
+        .stat-card { 
+            background: #2a2a2a; padding: 20px; 
+            border-radius: 8px; text-align: center;
+        }
+        .stat-value { font-size: 24px; font-weight: bold; }
+        .critical { border-left: 4px solid #cc0000; }
+        .warning { border-left: 4px solid #ff6600; }
+        .logs { 
+            background: #2a2a2a; padding: 20px; 
+            border-radius: 8px; margin: 20px 0;
+            max-height: 400px; overflow-y: auto;
+        }
+        .log-entry { 
+            padding: 10px; margin: 5px 0; 
+            background: #333; border-radius: 5px;
+        }
+        .critical { color: #ff4444; }
+        .nav-buttons { text-align: center; margin: 20px 0; }
+        .nav-buttons a { 
+            color: white; text-decoration: none; 
+            padding: 10px 20px; margin: 0 10px;
+            background: #0066cc; border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-header">
+        <h1>Security Administration Portal</h1>
+        <p>Real-time Automata-Based Intrusion Detection System</p>
+    </div>
+
+    <div class="nav-buttons">
+        <a href="/">&larr; Back to Login</a>
+        <a href="/dashboard">Dashboard</a>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value" id="totalEvents">0</div>
+            <div>Total Events</div>
+        </div>
+        <div class="stat-card critical">
+            <div class="stat-value" id="criticalEvents">0</div>
+            <div>Critical Alerts</div>
+        </div>
+        <div class="stat-card warning">
+            <div class="stat-value" id="suspiciousIPs">0</div>
+            <div>Suspicious IPs</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="activeStates">0</div>
+            <div>Active States</div>
+        </div>
+    </div>
+
+    <div class="logs">
+        <h3>Security Event Log</h3>
+        <div id="securityLogs">
+            <div class="log-entry">System initialized</div>
+        </div>
+    </div>
+
+    <script>
+        async function loadStats() {
+            try {
+                const [statsRes, logsRes] = await Promise.all([
+                    fetch('/api/admin/stats'),
+                    fetch('/api/admin/security-logs')
+                ]);
+                
+                const stats = await statsRes.json();
+                const logs = await logsRes.json();
+                
+                // Update stats
+                document.getElementById('totalEvents').textContent = stats.totalSecurityEvents;
+                document.getElementById('criticalEvents').textContent = stats.criticalEvents;
+                document.getElementById('suspiciousIPs').textContent = stats.suspiciousIPsCount;
+                document.getElementById('activeStates').textContent = stats.currentDFAStates.length;
+                
+                // Update logs
+                const logsContainer = document.getElementById('securityLogs');
+                logsContainer.innerHTML = '';
+                logs.forEach(log => {
+                    const entry = document.createElement('div');
+                    entry.className = `log-entry ${log.level === 'CRITICAL' ? 'critical' : ''}`;
+                    entry.textContent = `[${new Date(log.timestamp).toLocaleTimeString()}] ${log.message}`;
+                    logsContainer.appendChild(entry);
+                });
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+        
+        // Refresh every 3 seconds
+        setInterval(loadStats, 3000);
+        loadStats();
+    </script>
+</body>
+</html>

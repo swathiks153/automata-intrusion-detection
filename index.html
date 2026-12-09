@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>SRM Portal | Automata Security</title>
+    <style>
+        body { 
+            font-family: Arial; 
+            background: linear-gradient(135deg, #003366, #0066cc);
+            margin: 0; padding: 20px; color: white;
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh;
+        }
+        .container { 
+            background: white; color: #333; padding: 40px; 
+            border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 500px; width: 100%;
+        }
+        .header { 
+            background: #003366; color: white; padding: 20px; 
+            margin: -40px -40px 30px -40px; 
+            border-radius: 15px 15px 0 0; 
+            text-align: center; 
+        }
+        input, button { 
+            width: 100%; padding: 12px; margin: 10px 0; 
+            border-radius: 8px; font-size: 16px; 
+        }
+        input { border: 2px solid #ddd; }
+        button { background: #003366; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0066cc; }
+        .demo { 
+            background: #f0f8ff; padding: 15px; margin: 20px 0; 
+            border-radius: 8px; border-left: 4px solid #ffcc00; 
+        }
+        .states { display: flex; gap: 10px; margin: 20px 0; }
+        .state { 
+            flex: 1; text-align: center; padding: 10px; 
+            border-radius: 8px; opacity: 0.5; 
+        }
+        .state.active { opacity: 1; transform: scale(1.05); }
+        .s0 { background: #006600; color: white; }
+        .s1 { background: #ffcc00; color: black; }
+        .s2 { background: #ff6600; color: white; }
+        .s3 { background: #cc0000; color: white; }
+        #status { 
+            padding: 15px; border-radius: 8px; margin: 10px 0; 
+            text-align: center; font-weight: bold; 
+        }
+        .admin-link { margin-top: 20px; text-align: center; }
+        .admin-link a { 
+            color: #003366; text-decoration: none; font-weight: bold;
+            padding: 10px 20px; border: 2px solid #003366; border-radius: 5px;
+        }
+        .admin-link a:hover { background: #003366; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>SRM Institute of Science and Technology</h1>
+            <p>Automata-Based Security System</p>
+        </div>
+        
+        <h2>Student Login</h2>
+        <form id="loginForm">
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+        
+        <div class="demo">
+            <strong>Demo Credentials:</strong><br>
+            Student: student001 / 123456<br>
+            Admin: admin / admin123
+        </div>
+        
+        <div class="dfa-status">
+            <h3>Security Status</h3>
+            <div class="states">
+                <div class="state s0 active">S0 - Safe</div>
+                <div class="state s1">S1 - Warning</div>
+                <div class="state s2">S2 - Suspicious</div>
+                <div class="state s3">S3 - Alert</div>
+            </div>
+            <div id="status" style="background: #006600; color: white;">System Ready</div>
+        </div>
+
+        <div class="admin-link">
+            <a href="/admin">Access Admin Portal</a>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                // Update DFA states
+                document.querySelectorAll('.state').forEach(state => {
+                    state.classList.remove('active');
+                });
+                document.querySelector('.state.s' + data.dfaState.charAt(1)).classList.add('active');
+                
+                // Update status
+                const status = document.getElementById('status');
+                status.textContent = data.message;
+                if (data.dfaState === 'S0') status.style.background = '#006600';
+                else if (data.dfaState === 'S1') { 
+                    status.style.background = '#ffcc00'; 
+                    status.style.color = 'black'; 
+                }
+                else if (data.dfaState === 'S2') status.style.background = '#ff6600';
+                else if (data.dfaState === 'S3') { 
+                    status.style.background = '#cc0000'; 
+                    alert('🚨 SECURITY ALERT: Account locked!'); 
+                }
+                
+                if (data.success) {
+                    alert('Login successful!');
+                }
+            } catch (error) {
+                alert('Network error');
+            }
+        });
+    </script>
+</body>
+</html>
